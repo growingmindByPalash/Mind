@@ -1,4 +1,6 @@
-import { Switch, Route } from "wouter";
+import { Route } from "wouter";
+import Login from "./pages/Login";
+import { Switch } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -32,6 +34,7 @@ function Router() {
 
   return (
     <Switch>
+      <Route path="/login" component={Login} />
       <Route path="/" component={isAuthenticated ? Home : Landing} />
       <Route path="/home" component={Home} />
       <Route path="/dashboard" component={Dashboard} />
@@ -45,6 +48,7 @@ function Router() {
       <Route path="/robotics" component={Robotics} />
       <Route path="/games" component={Games} />
       <Route path="/subscribe" component={Subscribe} />
+      
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,10 +1,33 @@
+import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-
+import cors from "cors";
+import { registerRoutes } from "./routes";
+import routes from "./routes";
 const app = express();
+
+app.use("/api", routes);
+app.use(cors());
 app.use(express.json());
+
+app.use("/api", routes);
+
+app.listen(5000, () => {
+  console.log("Server running on port 5000");
+});
+
 app.use(express.urlencoded({ extended: false }));
+
+app.use((req: any, res, next) => {
+  const host = req.hostname;
+
+  if (host.startsWith("admin.")) req.portal = "admin";
+  else if (host.startsWith("intern.")) req.portal = "intern";
+  else req.portal = "parent";
+
+  next();
+});
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -16,6 +39,7 @@ app.use((req, res, next) => {
     capturedJsonResponse = bodyJson;
     return originalResJson.apply(res, [bodyJson, ...args]);
   };
+  console.log("Running DB:", process.env.DATABASE_URL);
 
   res.on("finish", () => {
     const duration = Date.now() - start;
@@ -63,7 +87,7 @@ app.use((req, res, next) => {
   const port = parseInt(process.env.PORT || '5000', 10);
   server.listen({
     port,
-    host: "0.0.0.0",
+    host: "localhost",
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);

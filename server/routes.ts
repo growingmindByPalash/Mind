@@ -1,31 +1,69 @@
+import express from "express";
+const router = express.Router();
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertChildSchema, insertAssessmentResultSchema, insertYogaSessionSchema, insertYogaPoseSessionSchema, insertNutritionPlanSchema, insertGameScoreSchema } from "@shared/schema";
 import { z } from "zod";
 import { generateReport, getAssessmentDataForReport } from "./reportService";
+import { register, login } from "./controllers/auth.controller";
+import { authMiddleware } from "./middleware/auth";
+import { roleMiddleware } from "./middleware/role";
+import {Router} from "express";
 
+function isAuthenticated(req: any, res: any, next: any) {
+  next(); // temporarily allow all requests
+}
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  await setupAuth(app);
+  
 
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
+  const router = Router();
+
+  // Test route
+  router.get("/test", (req, res) => {
+    res.json({ message: "API working" });
   });
 
+  // Login route
+  router.post("/login", async (req, res) => {
+    const { email, password } = req.body;
+
+    res.json({
+      message: "Login working",
+      email,
+    });
+  });
+
+  // 🔥 THIS LINE WAS MISSING
+  app.use("/api", router);
+
+
+
+// Example protected route
+app.get(
+  "/api/admin/dashboard",
+  authMiddleware,
+  roleMiddleware(["admin"]),
+  (req, res) => {
+    res.json({ message: "Welcome Admin" });
+  }
+);
+  // Auth routes
+ app.get('/api/auth/user', async (req: any, res) => {
+  res.json({
+    id: "dev-user-1",
+    email: "dev@growingminds.com",
+    firstName: "Dev",
+    lastName: "User",
+    role: "admin"
+  });
+});
   // Children management
-  app.get('/api/children', isAuthenticated, async (req: any, res) => {
+  app.get('/api/children', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const user = await storage.getUser("dev-user-1");
+      const userId = "dev-user";
       const children = await storage.getChildrenByParentId(userId);
       res.json(children);
     } catch (error) {
@@ -34,9 +72,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/children', isAuthenticated, async (req: any, res) => {
+  app.post('/api/children', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "dev-user";
+      const user = await storage.getUser("dev-user-1");
       const childData = insertChildSchema.parse({ ...req.body, parentId: userId });
       const child = await storage.createChild(childData);
       res.json(child);
@@ -53,7 +92,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Child not found" });
       }
       // Check if the child belongs to the authenticated user
-      const userId = req.user.claims.sub;
+       const user = await storage.getUser("dev-user-1");
       if (child.parentId !== userId) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -360,3 +399,4 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   return httpServer;
 }
+export default router;

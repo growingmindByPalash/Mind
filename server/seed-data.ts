@@ -343,6 +343,7 @@ export async function seedDatabase() {
     ];
 
     await db.insert(educationalGames).values(gamesData).onConflictDoNothing();
+    console.log("DB:", process.env.DATABASE_URL);
 
     console.log('Database seeded successfully!');
   } catch (error) {
